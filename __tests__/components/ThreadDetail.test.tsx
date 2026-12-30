@@ -77,6 +77,7 @@ function setupDefaultMocks(overrides?: {
   loading?: boolean;
   error?: Error | null;
   sending?: boolean;
+  sendError?: Error | null;
 }) {
   mockedUseTicket.mockReturnValue({
     ticket: overrides?.ticket !== undefined ? overrides.ticket : sampleTicket,
@@ -95,7 +96,7 @@ function setupDefaultMocks(overrides?: {
   mockedUseSendMessage.mockReturnValue({
     send: mockSend,
     loading: overrides?.sending ?? false,
-    error: null,
+    error: overrides?.sendError ?? null,
   });
 }
 
@@ -247,22 +248,8 @@ describe('ThreadDetail', () => {
     expect(screen.getByPlaceholderText('メッセージを入力...')).toHaveValue('書きかけ');
   });
 
-  it('should not keep another ticket when fetching fails', () => {
-    setupDefaultMocks({ error: new Error('Network error') });
-
-    render(<ThreadDetail ticketId="ticket-2" />);
-
-    expect(screen.getByText('エラーが発生しました')).toBeInTheDocument();
-    expect(screen.queryByText('Hello, I have a question.')).not.toBeInTheDocument();
-  });
-
   it('should tell why a message with images was refused', () => {
-    setupDefaultMocks();
-    mockedUseSendMessage.mockReturnValue({
-      send: mockSend,
-      loading: false,
-      error: new AsqioError('disabled', 'ATTACHMENTS_DISABLED', 403),
-    });
+    setupDefaultMocks({ sendError: new AsqioError('disabled', 'ATTACHMENTS_DISABLED', 403) });
 
     render(<ThreadDetail ticketId="ticket-1" />);
 

@@ -11,21 +11,28 @@ const MAX_BYTE_SIZE = 5 * 1024 * 1024;
  */
 export async function toJpeg(file: Blob): Promise<Blob> {
   const url = URL.createObjectURL(file);
+  const image = new Image();
   try {
-    const image = new Image();
     image.src = url;
     await image.decode();
 
     // 上限に収まるまで、画質、大きさの順に落とす
     for (const maxPixelSize of [3000, 1500]) {
       const canvas = draw(image, maxPixelSize);
-      for (const quality of [0.9, 0.7, 0.5]) {
-        const jpeg = await encode(canvas, quality);
-        if (jpeg.size <= MAX_BYTE_SIZE) return jpeg;
+      try {
+        for (const quality of [0.9, 0.7, 0.5]) {
+          const jpeg = await encode(canvas, quality);
+          if (jpeg.size <= MAX_BYTE_SIZE) return jpeg;
+        }
+      } finally {
+        // 画素のメモリをすぐに手放す。iOS の Safari は、canvas に使えるメモリの合計に上限がある
+        canvas.width = 0;
+        canvas.height = 0;
       }
     }
     throw new Error('Image is too large');
   } finally {
+    image.removeAttribute('src');
     URL.revokeObjectURL(url);
   }
 }

@@ -121,8 +121,6 @@ describe('NewThreadForm', () => {
   });
 
   it('should send the picked images with the ticket', async () => {
-    URL.createObjectURL = vi.fn(() => 'blob:preview');
-    URL.revokeObjectURL = vi.fn();
     const image = new Blob(['image'], { type: 'image/jpeg' });
     vi.mocked(toJpeg).mockResolvedValue(image);
     render(<NewThreadForm allowsImageAttachments />);

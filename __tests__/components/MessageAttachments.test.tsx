@@ -38,6 +38,10 @@ describe('attachments in MessageBubble', () => {
     const { rerender } = render(<MessageBubble message={message(attachment('a', '/old'))} />);
     rerender(<MessageBubble message={message(attachment('a', '/new'))} />);
     expect(sources()).toEqual(['/old']);
+
+    // 拡大するときも、表示できている URL を使う
+    fireEvent.click(screen.getByRole('button', { name: '画像を拡大' }));
+    expect(sources()).toEqual(['/old', '/old']);
   });
 
   it('asks for a new URL once when the image cannot be loaded', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTicket } from '../../hooks/useTicket';
 import { useMarkAsRead } from '../../hooks/useMarkAsRead';
 import { useSendMessage } from '../../hooks/useSendMessage';
@@ -16,7 +16,7 @@ export interface ThreadDetailProps {
 }
 
 export function ThreadDetail({ ticketId, onBack, allowsImageAttachments, className }: ThreadDetailProps) {
-  const { ticket, loading, error, refetch } = useTicket(ticketId);
+  const { ticket, error, refetch } = useTicket(ticketId);
   const { markAsRead } = useMarkAsRead();
   const { send, loading: sending, error: sendError } = useSendMessage();
 
@@ -31,19 +31,19 @@ export function ThreadDetail({ ticketId, onBack, allowsImageAttachments, classNa
 
   // 画像がいくつも並んでいても、取り直すのは 1 回だけにする
   const reloading = useRef(false);
-  const reloadAttachments = useCallback(async () => {
+  const reloadAttachments = async () => {
     if (reloading.current) return;
     reloading.current = true;
     await refetch();
     reloading.current = false;
-  }, [refetch]);
+  };
 
-  if (loading && !ticket) {
-    return <div className={`${styles.container} ${className ?? ''}`}><div className={styles.loading}>読み込み中...</div></div>;
-  }
-
-  if (error && ticket?.id !== ticketId) {
-    return <div className={`${styles.container} ${className ?? ''}`}><div className={styles.error}>エラーが発生しました</div></div>;
+  if (!ticket) {
+    return (
+      <div className={`${styles.container} ${className ?? ''}`}>
+        {error ? <div className={styles.error}>エラーが発生しました</div> : <div className={styles.loading}>読み込み中...</div>}
+      </div>
+    );
   }
 
   return (
@@ -54,10 +54,10 @@ export function ThreadDetail({ ticketId, onBack, allowsImageAttachments, classNa
             ← 戻る
           </button>
         )}
-        <h2 className={styles.title}>{ticket?.title || '(無題)'}</h2>
+        <h2 className={styles.title}>{ticket.title || '(無題)'}</h2>
       </div>
       <div className={styles.messages}>
-        {ticket?.messages.map((msg) => (
+        {ticket.messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} onReloadAttachments={reloadAttachments} />
         ))}
       </div>

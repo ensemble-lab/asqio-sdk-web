@@ -41,7 +41,7 @@ export function NewThreadForm({
       title: title.trim() || undefined,
       topic_id: topicId || undefined,
       context,
-      attachments: draft.images.length > 0 ? draft.images : undefined,
+      attachments: draft.images.length > 0 ? draft.images.map(({ jpeg }) => jpeg) : undefined,
     });
     onCreated?.(ticket);
   };
@@ -92,9 +92,7 @@ export function NewThreadForm({
         {allowsImageAttachments && (
           <div>
             <DraftImages draft={draft} disabled={loading} />
-            <AddImageButton draft={draft} disabled={loading} className={styles.addImageButton}>
-              画像を追加
-            </AddImageButton>
+            <AddImageButton draft={draft} disabled={loading} showLabel />
             <div className={styles.hint}>スクリーンショットなどを {MAX_IMAGE_COUNT} 枚まで送れます</div>
           </div>
         )}

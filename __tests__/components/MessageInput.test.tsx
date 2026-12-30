@@ -20,8 +20,6 @@ const removeButtons = () => screen.queryAllByRole('button', { name: '画像を�
 
 describe('MessageInput', () => {
   beforeEach(() => {
-    URL.createObjectURL = vi.fn(() => 'blob:preview');
-    URL.revokeObjectURL = vi.fn();
     vi.mocked(toJpeg).mockImplementation(async (source) => {
       const { name } = source as File;
       if (name === 'broken.png') throw new Error('broken');
@@ -36,8 +34,8 @@ describe('MessageInput', () => {
     expect(screen.queryByRole('button', { name: '画像を追加' })).not.toBeInTheDocument();
   });
 
-  it('sends only the text and clears it at once when onSend returns nothing', () => {
-    const onSend = vi.fn();
+  it('sends only the text and clears it at once when onSend returns no promise', () => {
+    const onSend = vi.fn((_body: string) => 1);
     render(<MessageInput onSend={onSend} />);
 
     fireEvent.change(textarea(), { target: { value: ' 本文 ' } });

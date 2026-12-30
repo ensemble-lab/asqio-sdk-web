@@ -12,22 +12,6 @@
   gap: 8px;
 }
 
-.addImageButton {
-  flex: none;
-  display: flex;
-  align-items: center;
-  padding: 8px;
-  border: none;
-  background: none;
-  color: var(--asqio-primary-color, #007aff);
-  cursor: pointer;
-}
-
-.addImageButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .textarea {
   flex: 1;
   resize: none;

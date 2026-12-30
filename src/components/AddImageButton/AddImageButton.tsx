@@ -1,15 +1,16 @@
-import { useRef, type ChangeEvent, type ReactNode } from 'react';
-import { MAX_IMAGE_COUNT, type ImageDraft } from '../../images/useImageDraft';
+import { useRef, type ChangeEvent } from 'react';
+import type { ImageDraft } from '../../images/useImageDraft';
+import styles from './AddImageButton.module.css';
 
 interface AddImageButtonProps {
   draft: ImageDraft;
   disabled: boolean;
-  className: string;
-  children?: ReactNode;
+  /** アイコンの横に「画像を追加」と書く */
+  showLabel?: boolean;
 }
 
 /** 画像を選ぶ画面を開くボタン */
-export function AddImageButton({ draft, disabled, className, children }: AddImageButtonProps) {
+export function AddImageButton({ draft, disabled, showLabel = false }: AddImageButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -23,9 +24,9 @@ export function AddImageButton({ draft, disabled, className, children }: AddImag
     <>
       <button
         type="button"
-        className={className}
+        className={`${styles.button} ${showLabel ? styles.labeled : ''}`}
         aria-label="画像を追加"
-        disabled={disabled || draft.loading || draft.images.length >= MAX_IMAGE_COUNT}
+        disabled={disabled || !draft.canAdd}
         onClick={() => inputRef.current?.click()}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -33,7 +34,7 @@ export function AddImageButton({ draft, disabled, className, children }: AddImag
           <circle cx="8.5" cy="9.5" r="1.5" />
           <path d="m4 18 5-5 3 3 4-4 4 4" strokeLinejoin="round" />
         </svg>
-        {children}
+        {showLabel && '画像を追加'}
       </button>
       <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={handleChange} />
     </>

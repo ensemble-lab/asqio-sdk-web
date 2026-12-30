@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useAttachmentUrl, type AttachmentUrl } from '../../images/useAttachmentUrl';
 import type { Attachment } from '../../types';
 import styles from './MessageAttachments.module.css';
 
@@ -10,24 +11,30 @@ interface MessageAttachmentsProps {
 
 /** メッセージに付いた画像の一覧。押すと画面いっぱいに表示する */
 export function MessageAttachments({ attachments, onReload }: MessageAttachmentsProps) {
-  const [viewedId, setViewedId] = useState<string | null>(null);
-  const viewed = attachments.find((attachment) => attachment.id === viewedId);
-
   return (
     <div className={styles.attachments}>
       {attachments.map((attachment) => (
-        <div key={attachment.id} className={styles.item} style={thumbnailSize(attachment)}>
-          <AttachmentImage
-            attachment={attachment}
-            onReload={onReload}
-            label="画像を拡大"
-            buttonClassName={styles.thumbnailButton}
-            className={styles.thumbnail}
-            onClick={() => setViewedId(attachment.id)}
-          />
-        </div>
+        <AttachmentItem key={attachment.id} attachment={attachment} onReload={onReload} />
       ))}
-      {viewed && <Viewer attachment={viewed} onReload={onReload} onClose={() => setViewedId(null)} />}
+    </div>
+  );
+}
+
+function AttachmentItem({ attachment, onReload }: { attachment: Attachment; onReload?: () => void }) {
+  const image = useAttachmentUrl(attachment.url, onReload);
+  const [viewing, setViewing] = useState(false);
+
+  return (
+    <div className={styles.item} style={thumbnailSize(attachment)}>
+      <AttachmentImage
+        image={image}
+        lazy
+        label="画像を拡大"
+        buttonClassName={styles.thumbnailButton}
+        className={styles.thumbnail}
+        onClick={() => setViewing(true)}
+      />
+      {viewing && <Viewer image={image} onClose={() => setViewing(false)} />}
     </div>
   );
 }
@@ -39,13 +46,7 @@ function thumbnailSize({ width, height }: Attachment): CSSProperties {
   return { width: Math.max(width * scale, 48), height: Math.max(height * scale, 48) };
 }
 
-interface ViewerProps {
-  attachment: Attachment;
-  onReload?: () => void;
-  onClose: () => void;
-}
-
-function Viewer({ attachment, onReload, onClose }: ViewerProps) {
+function Viewer({ image, onClose }: { image: AttachmentUrl; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState(false);
 
@@ -62,8 +63,7 @@ function Viewer({ attachment, onReload, onClose }: ViewerProps) {
       </button>
       <div className={styles.viewerBody}>
         <AttachmentImage
-          attachment={attachment}
-          onReload={onReload}
+          image={image}
           label={zoomed ? '画面に合わせる' : '原寸で表示'}
           buttonClassName={zoomed ? styles.zoomedButton : styles.fittedButton}
           className={zoomed ? styles.zoomed : styles.fitted}
@@ -75,43 +75,19 @@ function Viewer({ attachment, onReload, onClose }: ViewerProps) {
 }
 
 interface AttachmentImageProps {
-  attachment: Attachment;
-  onReload?: () => void;
+  image: AttachmentUrl;
+  /** 画面に入るまで読み込まない */
+  lazy?: boolean;
   label: string;
   buttonClassName: string;
   className: string;
   onClick: () => void;
 }
 
-function AttachmentImage({ attachment, onReload, label, buttonClassName, className, onClick }: AttachmentImageProps) {
-  // URL はチケットを取り直すたびに変わる。表示できているあいだは同じものを使い、読み込み直さない
-  const [url, setUrl] = useState(attachment.url);
-  const [failedUrl, setFailedUrl] = useState<string>();
-  const hasReloaded = useRef(false);
-
-  if (failedUrl === url && attachment.url !== url) {
-    setUrl(attachment.url);
-  }
-
-  const handleError = () => {
-    setFailedUrl(url);
-    // 自動で取り直すのは 1 回だけにする。期限切れのほかの理由でも、読み込みは失敗する
-    if (attachment.url === url && !hasReloaded.current) {
-      hasReloaded.current = true;
-      onReload?.();
-    }
-  };
-
-  if (failedUrl === url) {
+function AttachmentImage({ image, lazy = false, label, buttonClassName, className, onClick }: AttachmentImageProps) {
+  if (image.failed) {
     return (
-      <button
-        type="button"
-        className={styles.retryButton}
-        onClick={() => {
-          setFailedUrl(undefined);
-          hasReloaded.current = false;
-        }}
-      >
+      <button type="button" className={styles.retryButton} onClick={image.retry}>
         画像を再読み込み
       </button>
     );
@@ -121,13 +97,13 @@ function AttachmentImage({ attachment, onReload, label, buttonClassName, classNa
     <button type="button" className={buttonClassName} aria-label={label} onClick={onClick}>
       <img
         className={className}
-        src={url}
-        alt="添付画像"
+        // src より先に指定しないと、すぐに読み込むブラウザがある
+        loading={lazy ? 'lazy' : 'eager'}
         referrerPolicy="no-referrer"
-        onLoad={() => {
-          hasReloaded.current = false;
-        }}
-        onError={handleError}
+        src={image.url}
+        alt="添付画像"
+        onLoad={image.onLoad}
+        onError={image.onError}
       />
     </button>
   );

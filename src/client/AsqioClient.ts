@@ -46,9 +46,9 @@ export class AsqioClient {
     return this.request<TicketWithMessages>(`/tickets/${id}`);
   }
 
-  async createTicket({ attachments, ...params }: CreateTicketParams): Promise<Ticket> {
+  async createTicket({ message, attachments, ...params }: CreateTicketParams): Promise<Ticket> {
     const deviceInfo = detectDeviceInfo();
-    const body = {
+    const fields = {
       ...params,
       platform: params.platform ?? deviceInfo.platform,
       os_version: params.os_version ?? deviceInfo.os_version,
@@ -57,10 +57,15 @@ export class AsqioClient {
       timezone: params.timezone ?? deviceInfo.timezone,
       app_version: params.app_version ?? this.appVersion,
     };
-    const { message, ...fields } = body;
     return this.request<Ticket>('/tickets', {
       method: 'POST',
-      body: attachments?.length ? this.buildFormData(message, attachments, fields) : JSON.stringify(body),
+      body: attachments?.length
+        ? this.buildFormData(message, attachments, {
+            ...fields,
+            // キーにどんな文字があっても届くように、JSON の文字列 1 つで送る
+            context: fields.context && JSON.stringify(fields.context),
+          })
+        : JSON.stringify({ message, ...fields }),
     });
   }
 
@@ -163,12 +168,14 @@ export class AsqioClient {
     return response.json() as Promise<T>;
   }
 
-  private buildFormData(message: string, attachments: Blob[], fields: Record<string, unknown> = {}): FormData {
+  private buildFormData(
+    message: string,
+    attachments: Blob[],
+    fields: Record<string, string | undefined> = {},
+  ): FormData {
     const form = new FormData();
     for (const [name, value] of Object.entries(fields)) {
-      if (value == null) continue;
-      // context は、キーにどんな文字があっても届くように、JSON の文字列 1 つで送る
-      form.append(name, typeof value === 'object' ? JSON.stringify(value) : String(value));
+      if (value != null) form.append(name, value);
     }
     form.append('message[body]', message);
     attachments.forEach((image, index) => {

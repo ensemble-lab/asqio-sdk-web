@@ -23,6 +23,7 @@
 }
 
 .thumbnailButton,
+.fittedButton,
 .retryButton {
   width: 100%;
   height: 100%;
@@ -34,7 +35,8 @@
   font-size: 11px;
 }
 
-.thumbnail {
+.thumbnail,
+.fitted {
   display: block;
   width: 100%;
   height: 100%;
@@ -87,16 +89,10 @@
 }
 
 .fittedButton {
-  width: 100%;
-  height: 100%;
   cursor: zoom-in;
 }
 
 .fitted {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
   object-fit: contain;
 }
 

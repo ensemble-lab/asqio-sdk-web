@@ -15,15 +15,15 @@ export function DraftImages({ draft, disabled }: DraftImagesProps) {
     <>
       {(images.length > 0 || loading) && (
         <div className={styles.images}>
-          {images.map((image, index) => (
-            <div key={index} className={styles.item}>
-              <Thumbnail image={image} />
+          {images.map(({ id, jpeg }) => (
+            <div key={id} className={styles.item}>
+              <Thumbnail image={jpeg} />
               <button
                 type="button"
                 className={styles.removeButton}
                 aria-label="画像を外す"
                 disabled={disabled}
-                onClick={() => remove(image)}
+                onClick={() => remove(id)}
               >
                 ×
               </button>

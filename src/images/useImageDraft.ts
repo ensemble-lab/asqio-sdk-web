@@ -1,24 +1,32 @@
-import { useCallback, useState } from 'react';
+import { useRef, useState } from 'react';
 import { toJpeg } from './toJpeg';
 
 /** 1 通に付けられる枚数 */
 export const MAX_IMAGE_COUNT = 4;
 
-/** 送る前の、選んだ画像 */
+/** 選んだ画像 */
+export interface DraftImage {
+  id: number;
+  jpeg: Blob;
+}
+
+/** 送る前の、選んだ画像の一覧 */
 export interface ImageDraft {
-  images: Blob[];
+  images: DraftImage[];
   loading: boolean;
+  canAdd: boolean;
   /** 選んだ画像を足せなかったときに、画面に出す文 */
   error: string | null;
   add: (files: File[]) => Promise<void>;
-  remove: (image: Blob) => void;
+  remove: (id: number) => void;
   clear: () => void;
 }
 
 export function useImageDraft(): ImageDraft {
-  const [images, setImages] = useState<Blob[]>([]);
+  const [images, setImages] = useState<DraftImage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nextId = useRef(0);
   const remainingCount = MAX_IMAGE_COUNT - images.length;
 
   const add = async (files: File[]) => {
@@ -29,7 +37,7 @@ export function useImageDraft(): ImageDraft {
     // メモリを使いすぎないように、1 枚ずつ読む
     for (const file of files.slice(0, remainingCount)) {
       try {
-        const image = await toJpeg(file);
+        const image = { id: nextId.current++, jpeg: await toJpeg(file) };
         setImages((current) => [...current, image]);
       } catch {
         setError('読み込めない画像がありました');
@@ -38,15 +46,15 @@ export function useImageDraft(): ImageDraft {
     setLoading(false);
   };
 
-  const remove = useCallback((image: Blob) => {
-    setImages((current) => current.filter((other) => other !== image));
+  const remove = (id: number) => {
+    setImages((current) => current.filter((image) => image.id !== id));
     setError(null);
-  }, []);
+  };
 
-  const clear = useCallback(() => {
+  const clear = () => {
     setImages([]);
     setError(null);
-  }, []);
+  };
 
-  return { images, loading, error, add, remove, clear };
+  return { images, loading, canAdd: !loading && remainingCount > 0, error, add, remove, clear };
 }

@@ -6,7 +6,7 @@ import styles from './MessageInput.module.css';
 
 export interface MessageInputProps {
   /** Promise を返すと、終わるまで入力を止め、成功したら入力を消す。失敗したら、書いた文と画像を残す */
-  onSend: (body: string, attachments?: Blob[]) => void | Promise<void>;
+  onSend: (body: string, attachments?: Blob[]) => unknown;
   disabled?: boolean;
   placeholder?: string;
   /** 画像を付けるボタンを出す */
@@ -30,8 +30,9 @@ export function MessageInput({
   const send = async () => {
     if (!canSend) return;
     const trimmed = text.trim();
-    const result = draft.images.length > 0 ? onSend(trimmed, draft.images) : onSend(trimmed);
-    if (result) {
+    const result =
+      draft.images.length > 0 ? onSend(trimmed, draft.images.map(({ jpeg }) => jpeg)) : onSend(trimmed);
+    if (result instanceof Promise) {
       setSending(true);
       try {
         await result;
@@ -64,9 +65,7 @@ export function MessageInput({
     >
       <DraftImages draft={draft} disabled={busy} />
       <div className={styles.row}>
-        {allowsImageAttachments && (
-          <AddImageButton draft={draft} disabled={busy} className={styles.addImageButton} />
-        )}
+        {allowsImageAttachments && <AddImageButton draft={draft} disabled={busy} />}
         <textarea
           className={styles.textarea}
           value={text}
