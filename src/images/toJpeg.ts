@@ -15,6 +15,8 @@ export async function toJpeg(file: Blob): Promise<Blob> {
   try {
     image.src = url;
     await image.decode();
+    // 大きさの決まっていない SVG は、読めても 0 になることがある
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('Image has no size');
 
     // 上限に収まるまで、画質、大きさの順に落とす
     for (const maxPixelSize of [3000, 1500]) {

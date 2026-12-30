@@ -89,9 +89,9 @@ export function NewThreadForm({
           rows={5}
           required
         />
+        <DraftImages draft={draft} disabled={loading} />
         {allowsImageAttachments && (
           <div>
-            <DraftImages draft={draft} disabled={loading} />
             <AddImageButton draft={draft} disabled={loading} showLabel />
             <div className={styles.hint}>スクリーンショットなどを {MAX_IMAGE_COUNT} 枚まで送れます</div>
           </div>

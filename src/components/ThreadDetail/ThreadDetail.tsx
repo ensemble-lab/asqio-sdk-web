@@ -15,7 +15,12 @@ export interface ThreadDetailProps {
   className?: string;
 }
 
-export function ThreadDetail({ ticketId, onBack, allowsImageAttachments, className }: ThreadDetailProps) {
+export function ThreadDetail(props: ThreadDetailProps) {
+  // 別のチケットに切り替えたら、書きかけの返信、選んだ画像、エラーを引き継がない
+  return <Thread key={props.ticketId} {...props} />;
+}
+
+function Thread({ ticketId, onBack, allowsImageAttachments, className }: ThreadDetailProps) {
   const { ticket, error, refetch } = useTicket(ticketId);
   const { markAsRead } = useMarkAsRead();
   const { send, loading: sending, error: sendError } = useSendMessage();

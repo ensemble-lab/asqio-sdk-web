@@ -136,6 +136,18 @@ describe('NewThreadForm', () => {
     });
   });
 
+  it('should let the picked images be removed after images are turned off', async () => {
+    vi.mocked(toJpeg).mockResolvedValue(new Blob(['image'], { type: 'image/jpeg' }));
+    const { rerender } = render(<NewThreadForm allowsImageAttachments />);
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([''], 'a.png')] } });
+    await screen.findByRole('button', { name: '画像を外す' });
+
+    rerender(<NewThreadForm allowsImageAttachments={false} />);
+    fireEvent.click(screen.getByRole('button', { name: '画像を外す' }));
+
+    expect(screen.queryByRole('button', { name: '画像を外す' })).not.toBeInTheDocument();
+  });
+
   it('should not offer images unless they are allowed', () => {
     render(<NewThreadForm />);
     expect(screen.queryByRole('button', { name: '画像を追加' })).not.toBeInTheDocument();

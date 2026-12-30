@@ -255,4 +255,14 @@ describe('ThreadDetail', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('現在、画像は送信できません。画像を外して送信してください');
   });
+
+  it('should not carry the draft over to another ticket', () => {
+    setupDefaultMocks();
+    const { rerender } = render(<ThreadDetail ticketId="ticket-1" />);
+    fireEvent.change(screen.getByPlaceholderText('メッセージを入力...'), { target: { value: '書きかけ' } });
+
+    rerender(<ThreadDetail ticketId="ticket-2" />);
+
+    expect(screen.getByPlaceholderText('メッセージを入力...')).toHaveValue('');
+  });
 });

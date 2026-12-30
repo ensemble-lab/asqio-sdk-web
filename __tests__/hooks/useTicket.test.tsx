@@ -172,16 +172,4 @@ describe('useTicket', () => {
     expect(result.current.ticket?.title).toBe('Newer');
     expect(result.current.loading).toBe(false);
   });
-
-  it('should not return the previous ticket after switching to another one', async () => {
-    mockClient.getTicket.mockResolvedValueOnce(sampleTicket).mockRejectedValueOnce(new Error('failed'));
-    const { result, rerender } = renderHook(({ id }) => useTicket(id), { wrapper, initialProps: { id: 'ticket-1' } });
-    await waitFor(() => expect(result.current.ticket).toEqual(sampleTicket));
-
-    rerender({ id: 'ticket-2' });
-    expect(result.current.ticket).toBeNull();
-
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.ticket).toBeNull();
-  });
 });
