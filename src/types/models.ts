@@ -20,6 +20,20 @@ export interface Message {
   sender_id: string;
   body: string;
   created_at: string;
+  attachments?: Attachment[];
+}
+
+/** メッセージに付いた画像 */
+export interface Attachment {
+  id: string;
+  /** 期限付きの URL。`expires_at` を過ぎたら、チケットかメッセージを取り直すと新しい URL を受け取れる */
+  url: string;
+  expires_at: string;
+  content_type: string;
+  byte_size: number;
+  filename: string;
+  width: number;
+  height: number;
 }
 
 export interface TicketWithMessages extends Ticket {

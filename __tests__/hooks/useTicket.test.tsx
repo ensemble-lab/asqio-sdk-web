@@ -159,4 +159,17 @@ describe('useTicket', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.ticket).toEqual(sampleTicket);
   });
+
+  it('should ignore an older response that arrives after a newer one', async () => {
+    const responses: ((ticket: TicketWithMessages) => void)[] = [];
+    mockClient.getTicket.mockImplementation(() => new Promise((resolve) => responses.push(resolve)));
+    const { result } = renderHook(() => useTicket('ticket-1'), { wrapper });
+    act(() => void result.current.refetch());
+
+    await act(async () => responses[1]({ ...sampleTicket, title: 'Newer' }));
+    await act(async () => responses[0]({ ...sampleTicket, title: 'Older' }));
+
+    expect(result.current.ticket?.title).toBe('Newer');
+    expect(result.current.loading).toBe(false);
+  });
 });

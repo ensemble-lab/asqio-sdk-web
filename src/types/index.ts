@@ -2,6 +2,7 @@ export type {
   Topic,
   Ticket,
   Message,
+  Attachment,
   TicketWithMessages,
   Device,
   PaginationMeta,

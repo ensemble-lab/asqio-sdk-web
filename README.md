@@ -36,6 +36,23 @@ function App() {
 | `MessageInput` | メッセージ入力フォーム |
 | `NewThreadForm` | 新規チケット作成フォーム |
 
+### 画像の添付
+
+`allowsImageAttachments` を付けると、新規お問い合わせと返信に、画像を付けるボタンが出ます (v0.3.0 以降。既定は `false`)。
+
+```tsx
+<AsqioSupport allowsImageAttachments />
+```
+
+- asqio の管理画面で、テナントの画像の添付も有効にしてください。無効のまま画像を送るとエラーになります。
+- 1 通に 4 枚まで付けられます。長い辺が 3,000 px を超える画像は縮め、JPEG に変換して送ります。位置情報などの撮影情報と、元のファイル名は送りません。
+- 選べる画像の形式は、ブラウザが表示できるものです。HEIC は Safari では選べますが、Chrome などでは読み込めないと表示します。
+- 運営者が返信に付けた画像は、この設定に関係なく表示します。
+- `ThreadDetail`、`NewThreadForm`、`MessageInput` を直接使うときも、同じ名前の prop で有効にできます。
+- Content Security Policy を設定しているサイトでは、`img-src` に `blob:` (選んだ画像の表示) と、添付画像の URL のオリジンを足してください。
+
+`AsqioClient` や Hooks で直接送るときは、`attachments` に JPEG の `Blob` を渡します。この場合は、縮小や撮影情報の削除はせず、そのまま送ります。
+
 ## Hooks
 
 | Hook | 説明 |

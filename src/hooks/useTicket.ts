@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAsqioClient } from '../context/AsqioContext';
 import type { TicketWithMessages } from '../types';
 
@@ -14,17 +14,20 @@ export function useTicket(ticketId: string): UseTicketResult {
   const [ticket, setTicket] = useState<TicketWithMessages | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const latestRequest = useRef(0);
 
   const fetchTicket = useCallback(async () => {
+    // 送信のあとと、画像の URL の期限切れで、取り直しが重なることがある。古い応答で上書きしない
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
       const res = await client.getTicket(ticketId);
-      setTicket(res);
+      if (request === latestRequest.current) setTicket(res);
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)));
+      if (request === latestRequest.current) setError(e instanceof Error ? e : new Error(String(e)));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [client, ticketId]);
 

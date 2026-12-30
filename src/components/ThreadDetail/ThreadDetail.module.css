@@ -48,3 +48,9 @@
   color: var(--asqio-muted-color, #6c757d);
   font-size: 14px;
 }
+
+.inlineError {
+  padding: 8px 16px 0;
+  color: var(--asqio-error-color, #dc3545);
+  font-size: 13px;
+}

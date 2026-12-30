@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { NewThreadForm } from '../../src/components/NewThreadForm/NewThreadForm';
+import { toJpeg } from '../../src/images/toJpeg';
 import type { Ticket, Topic } from '../../src/types';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
+
+vi.mock('../../src/images/toJpeg', () => ({ toJpeg: vi.fn() }));
 
 const mockCreate = vi.fn();
 const mockTopics: Topic[] = [
@@ -115,5 +118,28 @@ describe('NewThreadForm', () => {
         context: undefined,
       });
     });
+  });
+
+  it('should send the picked images with the ticket', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    const image = new Blob(['image'], { type: 'image/jpeg' });
+    vi.mocked(toJpeg).mockResolvedValue(image);
+    render(<NewThreadForm allowsImageAttachments />);
+    fireEvent.change(screen.getByPlaceholderText('お問い合わせ内容を入力してください'), { target: { value: '本文' } });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([''], 'a.png')] } });
+    await screen.findByRole('button', { name: '画像を外す' });
+    await waitFor(() => expect(screen.getByText('送信')).toBeEnabled());
+
+    fireEvent.click(screen.getByText('送信'));
+
+    await waitFor(() => {
+      expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ message: '本文', attachments: [image] }));
+    });
+  });
+
+  it('should not offer images unless they are allowed', () => {
+    render(<NewThreadForm />);
+    expect(screen.queryByRole('button', { name: '画像を追加' })).not.toBeInTheDocument();
   });
 });

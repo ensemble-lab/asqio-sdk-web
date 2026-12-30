@@ -18,10 +18,14 @@ export interface CreateTicketParams {
   device_model?: string;
   locale?: string;
   timezone?: string;
+  /** 最初のメッセージに付ける JPEG 画像。渡したものをそのまま送る */
+  attachments?: Blob[];
 }
 
 export interface SendMessageParams {
   body: string;
+  /** メッセージに付ける JPEG 画像。渡したものをそのまま送る */
+  attachments?: Blob[];
 }
 
 export interface RegisterDeviceParams {
@@ -73,6 +77,12 @@ export type ApiErrorCode =
   | 'NOT_FOUND'
   | 'VALIDATION_ERROR'
   | 'BAD_REQUEST'
+  | 'ATTACHMENTS_DISABLED'
+  | 'TOO_MANY_ATTACHMENTS'
+  | 'ATTACHMENT_TOO_LARGE'
+  | 'UNSUPPORTED_MEDIA_TYPE'
+  | 'ATTACHMENT_INVALID'
+  | 'TEMPORARILY_UNAVAILABLE'
   | 'INTERNAL_SERVER_ERROR';
 
 export interface ApiErrorResponse {

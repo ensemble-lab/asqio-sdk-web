@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { ThreadDetail } from '../../src/components/ThreadDetail/ThreadDetail';
+import { AsqioError } from '../../src/client/errors';
 import type { TicketWithMessages, Message } from '../../src/types';
 
 // ---------------------------------------------------------------------------
@@ -229,5 +230,42 @@ describe('ThreadDetail', () => {
     render(<ThreadDetail ticketId="ticket-42" />);
 
     expect(mockedUseTicket).toHaveBeenCalledWith('ticket-42');
+  });
+
+  // ---- Failures while the thread is shown -----------------------------------
+
+  it('should keep the thread and the draft when fetching it again fails', () => {
+    setupDefaultMocks();
+    const { rerender } = render(<ThreadDetail ticketId="ticket-1" />);
+    fireEvent.change(screen.getByPlaceholderText('メッセージを入力...'), { target: { value: '書きかけ' } });
+
+    setupDefaultMocks({ error: new Error('Network error') });
+    rerender(<ThreadDetail ticketId="ticket-1" />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('エラーが発生しました');
+    expect(screen.getByText('Hello, I have a question.')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('メッセージを入力...')).toHaveValue('書きかけ');
+  });
+
+  it('should not keep another ticket when fetching fails', () => {
+    setupDefaultMocks({ error: new Error('Network error') });
+
+    render(<ThreadDetail ticketId="ticket-2" />);
+
+    expect(screen.getByText('エラーが発生しました')).toBeInTheDocument();
+    expect(screen.queryByText('Hello, I have a question.')).not.toBeInTheDocument();
+  });
+
+  it('should tell why a message with images was refused', () => {
+    setupDefaultMocks();
+    mockedUseSendMessage.mockReturnValue({
+      send: mockSend,
+      loading: false,
+      error: new AsqioError('disabled', 'ATTACHMENTS_DISABLED', 403),
+    });
+
+    render(<ThreadDetail ticketId="ticket-1" />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('現在、画像は送信できません。画像を外して送信してください');
   });
 });
