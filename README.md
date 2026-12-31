@@ -13,17 +13,37 @@ React 18 以上が peerDependency として必要です。
 ## セットアップ
 
 ```tsx
-import { AsqioProvider } from '@ensemble-lab/asqio-sdk-web';
+import { AsqioProvider, AsqioSupport } from '@ensemble-lab/asqio-sdk-web';
 import '@ensemble-lab/asqio-sdk-web/styles';
+
+// ログイン中のユーザーの JWT を返す関数。コンポーネントの外で定義する
+async function getToken() {
+  return await fetchYourJwt();
+}
 
 function App() {
   return (
-    <AsqioProvider apiKey="your-api-key" projectId="your-project-id">
-      {/* your app */}
+    <AsqioProvider
+      baseUrl="https://api.asqio.example.com/api/v1"
+      tenantKey="your-tenant-key"
+      getToken={getToken}
+    >
+      <AsqioSupport />
     </AsqioProvider>
   );
 }
 ```
+
+| 設定 | 説明 |
+| --- | --- |
+| `baseUrl` | asqio の API の URL。`/api/v1` まで含める |
+| `tenantKey` | asqio の管理画面で決めたテナントのキー |
+| `getToken` | JWT を返す非同期関数。リクエストのたびに呼ぶ |
+| `appVersion` | 問い合わせに記録するアプリのバージョン（任意） |
+
+`getToken` をコンポーネントの中で書くと、描画のたびに API クライアントが作り直され、データを取り直します。中で書くときは `useCallback` を使ってください。
+
+ログインするユーザーが切り替わるアプリでは、`AsqioProvider` にユーザーごとの `key`（例: `key={userId}`）を付けてください。付けないと、前のユーザーの問い合わせが画面に残ることがあります。
 
 ## コンポーネント
 
@@ -57,6 +77,7 @@ function App() {
 
 | Hook | 説明 |
 | --- | --- |
+| `useTopics` | トピック一覧を取得 |
 | `useTickets` | チケット一覧を取得 |
 | `useTicket` | 単一チケットを取得 |
 | `useCreateTicket` | チケットを作成 |
@@ -73,11 +94,12 @@ Hooks を使わずに直接 API を呼び出す場合は `AsqioClient` を利用
 import { AsqioClient } from '@ensemble-lab/asqio-sdk-web';
 
 const client = new AsqioClient({
-  apiKey: 'your-api-key',
-  projectId: 'your-project-id',
+  baseUrl: 'https://api.asqio.example.com/api/v1',
+  tenantKey: 'your-tenant-key',
+  getToken, // セットアップの例と同じ関数
 });
 
-const tickets = await client.getTickets();
+const { tickets, meta } = await client.getTickets();
 ```
 
 ## テーマカスタマイズ
@@ -87,7 +109,7 @@ CSS カスタムプロパティ (`--asqio-*`) でスタイルをカスタマイ�
 ```css
 :root {
   --asqio-primary-color: #4f46e5;
-  --asqio-border-radius: 8px;
+  --asqio-border-color: #e5e7eb;
 }
 ```
 
