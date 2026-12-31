@@ -25,6 +25,9 @@ export function MessageInput({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // 日本語などの変換を確定する Enter では送らない。Safari は変換が終わったあと (isComposing が false) に
+    // この Enter を届けるので、変換の処理に使われたキーを表す keyCode 229 も見る
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       const trimmed = text.trim();
