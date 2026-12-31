@@ -35,6 +35,13 @@
   gap: 12px;
   padding: 16px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 高さが足りないときは、縮めずにスクロールする */
+.form > * {
+  flex-shrink: 0;
 }
 
 .input {
@@ -75,10 +82,16 @@
   resize: vertical;
   outline: none;
   flex: 1;
+  min-height: 80px;
 }
 
 .textarea:focus {
   border-color: var(--asqio-primary-color, #007aff);
+}
+
+.hint {
+  color: var(--asqio-muted-color, #6c757d);
+  font-size: 12px;
 }
 
 .error {

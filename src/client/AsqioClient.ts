@@ -46,9 +46,9 @@ export class AsqioClient {
     return this.request<TicketWithMessages>(`/tickets/${id}`);
   }
 
-  async createTicket(params: CreateTicketParams): Promise<Ticket> {
+  async createTicket({ message, attachments, ...params }: CreateTicketParams): Promise<Ticket> {
     const deviceInfo = detectDeviceInfo();
-    const body = {
+    const fields = {
       ...params,
       platform: params.platform ?? deviceInfo.platform,
       os_version: params.os_version ?? deviceInfo.os_version,
@@ -59,7 +59,13 @@ export class AsqioClient {
     };
     return this.request<Ticket>('/tickets', {
       method: 'POST',
-      body: JSON.stringify(body),
+      body: attachments?.length
+        ? this.buildFormData(message, attachments, {
+            ...fields,
+            // キーにどんな文字があっても届くように、JSON の文字列 1 つで送る
+            context: fields.context && JSON.stringify(fields.context),
+          })
+        : JSON.stringify({ message, ...fields }),
     });
   }
 
@@ -73,7 +79,9 @@ export class AsqioClient {
   async sendMessage(ticketId: string, params: SendMessageParams): Promise<Message> {
     return this.request<Message>(`/tickets/${ticketId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ message: { body: params.body } }),
+      body: params.attachments?.length
+        ? this.buildFormData(params.body, params.attachments)
+        : JSON.stringify({ message: { body: params.body } }),
     });
   }
 
@@ -126,7 +134,8 @@ export class AsqioClient {
     const headers: Record<string, string> = {
       'Authorization': `Bearer ${token}`,
       'X-Tenant-Key': this.tenantKey,
-      'Content-Type': 'application/json',
+      // FormData のときは、ブラウザが区切りの文字列を含めて付ける
+      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       'Accept': 'application/json',
       ...((init?.headers as Record<string, string>) ?? {}),
     };
@@ -157,6 +166,22 @@ export class AsqioClient {
     }
 
     return response.json() as Promise<T>;
+  }
+
+  private buildFormData(
+    message: string,
+    attachments: Blob[],
+    fields: Record<string, string | undefined> = {},
+  ): FormData {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) {
+      if (value != null) form.append(name, value);
+    }
+    form.append('message[body]', message);
+    attachments.forEach((image, index) => {
+      form.append('message[attachments][]', image, `image-${index + 1}.jpg`);
+    });
+    return form;
   }
 
   private buildQuery(params?: PaginationParams): string {

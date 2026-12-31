@@ -9,10 +9,12 @@ type View = { type: 'list' } | { type: 'detail'; ticketId: string } | { type: 'n
 
 export interface AsqioSupportProps {
   context?: Record<string, unknown>;
+  /** 画像を付けて送れるようにする。テナントで画像の添付が有効なときに true にする */
+  allowsImageAttachments?: boolean;
   className?: string;
 }
 
-export function AsqioSupport({ context, className }: AsqioSupportProps) {
+export function AsqioSupport({ context, allowsImageAttachments, className }: AsqioSupportProps) {
   const [view, setView] = useState<View>({ type: 'list' });
 
   const handleSelectTicket = (ticket: Ticket) => {
@@ -40,13 +42,18 @@ export function AsqioSupport({ context, className }: AsqioSupportProps) {
         />
       )}
       {view.type === 'detail' && (
-        <ThreadDetail ticketId={view.ticketId} onBack={handleBack} />
+        <ThreadDetail
+          ticketId={view.ticketId}
+          onBack={handleBack}
+          allowsImageAttachments={allowsImageAttachments}
+        />
       )}
       {view.type === 'new' && (
         <NewThreadForm
           context={context}
           onCreated={handleCreated}
           onCancel={handleBack}
+          allowsImageAttachments={allowsImageAttachments}
         />
       )}
     </div>

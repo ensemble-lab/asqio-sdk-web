@@ -1,13 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useCreateTicket } from '../../hooks/useCreateTicket';
 import { useTopics } from '../../hooks/useTopics';
+import { MAX_IMAGE_COUNT, useImageDraft } from '../../images/useImageDraft';
 import type { Ticket } from '../../types';
+import { AddImageButton } from '../AddImageButton/AddImageButton';
+import { DraftImages } from '../DraftImages/DraftImages';
+import { errorMessage } from '../errorMessage';
 import styles from './NewThreadForm.module.css';
 
 export interface NewThreadFormProps {
   context?: Record<string, unknown>;
   onCreated?: (ticket: Ticket) => void;
   onCancel?: () => void;
+  /** 画像を付けるボタンを出す。テナントで画像の添付が有効なときに true にする */
+  allowsImageAttachments?: boolean;
   className?: string;
 }
 
@@ -15,6 +21,7 @@ export function NewThreadForm({
   context,
   onCreated,
   onCancel,
+  allowsImageAttachments = false,
   className,
 }: NewThreadFormProps) {
   const { create, loading, error } = useCreateTicket();
@@ -22,17 +29,19 @@ export function NewThreadForm({
   const [title, setTitle] = useState('');
   const [topicId, setTopicId] = useState('');
   const [message, setMessage] = useState('');
+  const draft = useImageDraft();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = message.trim();
-    if (!trimmed) return;
+    if (!trimmed || draft.loading) return;
 
     const ticket = await create({
       message: trimmed,
       title: title.trim() || undefined,
       topic_id: topicId || undefined,
       context,
+      attachments: draft.images.length > 0 ? draft.images.map(({ jpeg }) => jpeg) : undefined,
     });
     onCreated?.(ticket);
   };
@@ -80,11 +89,18 @@ export function NewThreadForm({
           rows={5}
           required
         />
-        {error && <div className={styles.error}>送信に失敗しました</div>}
+        <DraftImages draft={draft} disabled={loading} />
+        {allowsImageAttachments && (
+          <div>
+            <AddImageButton draft={draft} disabled={loading} showLabel />
+            <div className={styles.hint}>スクリーンショットなどを {MAX_IMAGE_COUNT} 枚まで送れます</div>
+          </div>
+        )}
+        {error && <div className={styles.error}>{errorMessage(error)}</div>}
         <button
           className={styles.submitButton}
           type="submit"
-          disabled={loading || !message.trim()}
+          disabled={loading || draft.loading || !message.trim()}
         >
           {loading ? '送信中...' : '送信'}
         </button>
