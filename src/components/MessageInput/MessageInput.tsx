@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type FormEvent } from 'react';
 import { useImageDraft } from '../../images/useImageDraft';
 import { AddImageButton } from '../AddImageButton/AddImageButton';
 import { DraftImages } from '../DraftImages/DraftImages';
@@ -26,6 +26,18 @@ export function MessageInput({
   const draft = useImageDraft();
   const busy = disabled || sending;
   const canSend = !busy && !draft.loading && text.trim() !== '';
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // 送信中に入力を止めるとカーソルが外れるので、終わったら戻して、続けて打てるようにする。
+  // 指で操作する端末では、閉じたキーボードがまた開いてやり取りが隠れるので、戻さない
+  useEffect(() => {
+    if (!sending) return;
+    return () => {
+      const movedElsewhere = document.activeElement !== document.body;
+      if (movedElsewhere || !window.matchMedia?.('(pointer: fine)').matches) return;
+      textareaRef.current?.focus({ preventScroll: true });
+    };
+  }, [sending]);
 
   const send = async () => {
     if (!canSend) return;
@@ -70,6 +82,7 @@ export function MessageInput({
       <div className={styles.row}>
         {allowsImageAttachments && <AddImageButton draft={draft} disabled={busy} />}
         <textarea
+          ref={textareaRef}
           className={styles.textarea}
           value={text}
           onChange={(e) => setText(e.target.value)}
