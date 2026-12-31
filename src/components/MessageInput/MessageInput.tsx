@@ -29,13 +29,18 @@ export function MessageInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // 送信中に入力を止めるとカーソルが外れるので、終わったら戻して、続けて打てるようにする。
-  // 指で操作する端末では、閉じたキーボードがまた開いてやり取りが隠れるので、戻さない
+  // 別の欄や iframe の外へ移ったとき、文字を選んでいるときは、じゃまをしないように戻さない。
+  // 指で操作する端末でも、閉じたキーボードがまた開いてやり取りが隠れるので、戻さない
   useEffect(() => {
     if (!sending) return;
     return () => {
-      const movedElsewhere = document.activeElement !== document.body;
-      if (movedElsewhere || !window.matchMedia?.('(pointer: fine)').matches) return;
-      textareaRef.current?.focus({ preventScroll: true });
+      const idle =
+        document.hasFocus() &&
+        document.activeElement === document.body &&
+        document.getSelection()?.type !== 'Range';
+      if (idle && window.matchMedia?.('(pointer: fine)').matches) {
+        textareaRef.current?.focus({ preventScroll: true });
+      }
     };
   }, [sending]);
 

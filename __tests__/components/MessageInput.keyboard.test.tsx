@@ -45,46 +45,46 @@ describe('MessageInput keyboard', () => {
 describe('MessageInput focus after sending', () => {
   let finish = () => {};
 
-  /** 本文を打って Enter で送り、送信中の状態にする */
-  function send({ mouse }: { mouse: boolean }) {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: fine)' && mouse }));
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: fine)' }));
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     render(<MessageInput onSend={() => new Promise<void>((resolve) => { finish = resolve; })} />);
     fireEvent.change(textarea(), { target: { value: '本文' } });
-    textarea().focus();
     pressEnter();
-
-    // ブラウザは止めた欄からカーソルを外すが、jsdom は外さないので、同じ状態を作る
-    const elsewhere = document.body.appendChild(document.createElement('button'));
-    elsewhere.focus();
-    elsewhere.remove();
-  }
+  });
 
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('puts the cursor back so that the next message can be typed', async () => {
-    send({ mouse: true });
     expect(textarea()).not.toHaveFocus();
 
     await act(async () => finish());
     expect(textarea()).toHaveFocus();
   });
 
-  it('leaves the keyboard closed on touch devices', async () => {
-    send({ mouse: false });
+  it.each([
+    ['uses a touch device, where the keyboard would open again', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    }],
+    ['moved to another field', () => {
+      render(<input aria-label="検索" />);
+      screen.getByLabelText('検索').focus();
+    }],
+    ['moved to the page around the iframe', () => {
+      vi.mocked(document.hasFocus).mockReturnValue(false);
+    }],
+    ['selected some text', () => {
+      render(<p>見本の返信です。</p>);
+      document.getSelection()!.selectAllChildren(screen.getByText('見本の返信です。'));
+    }],
+  ])('leaves the cursor alone when the user %s', async (_reason, meanwhile) => {
+    meanwhile();
 
     await act(async () => finish());
     expect(textarea()).not.toHaveFocus();
-  });
-
-  it('does not take the cursor from where the user moved it', async () => {
-    send({ mouse: true });
-    render(<input aria-label="検索" />);
-    screen.getByLabelText('検索').focus();
-
-    await act(async () => finish());
-    expect(screen.getByLabelText('検索')).toHaveFocus();
   });
 });
